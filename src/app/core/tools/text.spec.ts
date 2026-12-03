@@ -21,13 +21,11 @@ function row(doc: AsciiDoc, y: number): string {
 }
 
 describe('layoutText', () => {
-  it('wraps whole words', () => {
+  it('breaks words at the edge instead of wrapping them whole', () => {
     expect(render('the quick brown fox', 10)).toEqual(['the quick ', 'brown fox']);
-  });
-
-  it('breaks words longer than a line', () => {
+    expect(render('hello big world', 8)).toEqual(['hello bi', 'g world']);
     expect(render('abcdefghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
-    expect(render('hi abcdefghij', 4)).toEqual(['hi ', 'abcd', 'efgh', 'ij']);
+    expect(render('hi abcdefghij', 4)).toEqual(['hi a', 'bcde', 'fghi', 'j']);
   });
 
   it('honors newlines, including blank lines', () => {
@@ -68,11 +66,10 @@ describe('TextSession', () => {
     const doc = createDoc(12, 4, 'f');
     const t = new TextSession(doc, 4, 1);
     t.insert('hello big world', { fg: RED });
-    expect(row(doc, 1)).toBe('    hello   ');
-    expect(row(doc, 2)).toBe('    big     ');
-    expect(row(doc, 3)).toBe('    world   ');
+    expect(row(doc, 1)).toBe('    hello bi');
+    expect(row(doc, 2)).toBe('    g world ');
     expect(getCell(doc, 4, 1)).toEqual({ fg: RED, bg: DEFAULT_CELL.bg, ch: 'h' });
-    expect(t.caretPos).toEqual({ x: 9, y: 3 });
+    expect(t.caretPos).toEqual({ x: 11, y: 2 });
   });
 
   it('re-wraps and restores the cells underneath when text shrinks', () => {
@@ -80,7 +77,7 @@ describe('TextSession', () => {
     for (let x = 0; x < 6; x++) setCell(doc, x, 1, { ch: '#' });
     const t = new TextSession(doc, 0, 0);
     t.insert('abc defg', {});
-    expect([row(doc, 0), row(doc, 1)]).toEqual(['abc   ', 'defg##']);
+    expect([row(doc, 0), row(doc, 1)]).toEqual(['abc de', 'fg####']);
     for (let i = 0; i < 4; i++) t.backspace();
     expect([row(doc, 0), row(doc, 1)]).toEqual(['abc   ', '######']);
   });

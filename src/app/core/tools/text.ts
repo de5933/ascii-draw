@@ -17,9 +17,9 @@ export interface TextLayout {
 }
 
 /**
- * Lays text out like a textarea `width` cells wide: words wrap to the next
- * line whole, words longer than a line are broken, '\n' starts a new line,
- * and a space landing exactly at the right edge is absorbed by the wrap.
+ * Lays text out like a textarea `width` cells wide with `word-break: break-all`:
+ * lines break at the right edge even mid-word, '\n' starts a new line, and a
+ * space landing exactly at the right edge is absorbed by the wrap.
  */
 export function layoutText(text: string, width: number): TextLayout {
   const w = Math.max(1, width);
@@ -28,42 +28,26 @@ export function layoutText(text: string, width: number): TextLayout {
   const carets: Point[] = new Array(n + 1);
   let col = 0;
   let row = 0;
-  let i = 0;
-  while (i < n) {
+  for (let i = 0; i < n; i++) {
     const c = text[i];
     if (c === '\n') {
       carets[i] = { x: col, y: row };
       positions[i] = null;
       row++;
       col = 0;
-      i++;
-    } else if (c === ' ') {
+    } else if (c === ' ' && col >= w) {
       carets[i] = { x: col, y: row };
-      if (col >= w) {
-        positions[i] = null; // absorbed by the wrap
-        row++;
-        col = 0;
-      } else {
-        positions[i] = { x: col, y: row };
-        col++;
-      }
-      i++;
+      positions[i] = null; // absorbed by the wrap
+      row++;
+      col = 0;
     } else {
-      let j = i;
-      while (j < n && text[j] !== ' ' && text[j] !== '\n') j++;
-      if (col > 0 && col + (j - i) > w) {
+      if (col >= w) {
         row++;
         col = 0;
       }
-      for (; i < j; i++) {
-        if (col >= w) {
-          row++;
-          col = 0;
-        }
-        carets[i] = { x: col, y: row };
-        positions[i] = { x: col, y: row };
-        col++;
-      }
+      carets[i] = { x: col, y: row };
+      positions[i] = { x: col, y: row };
+      col++;
     }
   }
   carets[n] = col >= w ? { x: 0, y: row + 1 } : { x: col, y: row };
